@@ -1,0 +1,40 @@
+# Builds the page, walks through it in a real browser, and puts it on GitHub Pages.
+name: page
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "page-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+        env:
+          # Settings, Secrets and variables, Actions, Variables. Empty: "not open yet".
+          WAITLIST_URL: ${{ vars.WAITLIST_URL }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      - run: npm run check
+        env: { CHROME: google-chrome }
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with: { name: shots, path: shots/, retention-days: 7, if-no-files-found: ignore }
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.page.outputs.page_url }}" }
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v5
