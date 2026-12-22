@@ -1,0 +1,45 @@
+name: "위시리스트 · Wishlist"
+description: "도움에게 시키고 싶은 일을 남겨 주세요. What would you ask Doum to do?"
+title: "위시리스트: "
+labels: ["wishlist"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        누구나 보는 글입니다. 이메일, 전화번호, 회사 자료 같은 것은 적지 마세요. 소식은 이 글에 댓글로 알려 드립니다.
+        This page is public, so please leave out anything private. We answer here, in a comment.
+  - type: textarea
+    id: wish
+    attributes:
+      label: "시키고 싶은 일 · What would you ask for?"
+      placeholder: "매주 월요일에 메일로 온 숫자를 엑셀에 옮겨 적는 일"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: "쓰는 컴퓨터 · Your computer"
+      options:
+        - "Windows"
+        - "Mac"
+        - "Linux"
+    validations:
+      required: true
+  - type: dropdown
+    id: service
+    attributes:
+      label: "쓰고 있는 인공지능 · The assistant you have"
+      multiple: true
+      options:
+        - "Claude"
+        - "ChatGPT"
+        - "Antigravity"
+        - "아직 없음 · None yet"
+    validations:
+      required: true
+  - type: checkboxes
+    id: beta
+    attributes:
+      label: "베타 · Beta"
+      options:
+        - label: "먼저 써 보고 싶어요. · I'd like to try it early."

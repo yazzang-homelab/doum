@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "도움 둘러보기"
+    url: https://yazzang-homelab.github.io/doum/
+    about: "어떤 앱인지 1분 동안 소리로 보여 드립니다."

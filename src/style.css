@@ -29,7 +29,7 @@ h1 { font-size: clamp(2.6rem, 4.6vw, 4.5rem); white-space: nowrap; }
 h2 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
 h2.big { font-size: clamp(2.4rem, 4.8vw, 4.5rem); }
 p { margin: 0 0 1.75rem; }
-.front p { color: var(--quiet); }
+.front p { color: var(--quiet); } .front p.small { font-size: .9375rem; margin: 1rem 0 0; }
 
 .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 button, a.button { font: inherit; font-weight: 800; color: inherit; min-height: 3.25rem; padding: .6rem 1.4rem; border-radius: .9rem; border: 2px solid currentColor; background: transparent; cursor: pointer; text-decoration: none; text-align: left; transition: background-color .15s, color .15s; }

@@ -1,0 +1,27 @@
+# Sorts what comes in through the form, so that it can be filtered by label.
+name: wishlist
+on:
+  issues: { types: [opened, edited] }
+permissions: {}
+concurrency: { group: "wishlist-${{ github.event.issue.number }}", cancel-in-progress: true }
+jobs:
+  label:
+    if: contains(github.event.issue.labels.*.name, 'wishlist')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { issues: write }
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            // The text is somebody else's: it is only compared, and never run.
+            const { body, labels, number } = context.payload.issue;
+            const answer = (title) => (body ?? "").split(/^### /m).find((part) => part.startsWith(title))?.split("\n").slice(1).join("\n") ?? "";
+            const system = answer("쓰는 컴퓨터").trim(), wanted = [];
+            if (["Windows", "Mac", "Linux"].includes(system)) wanted.push(system.toLowerCase());
+            for (const name of ["Claude", "ChatGPT", "Antigravity"]) if (answer("쓰고 있는 인공지능").includes(name)) wanted.push(name.toLowerCase());
+            if (/- \[x\]/i.test(answer("베타"))) wanted.push("beta");
+            const ours = ["windows", "mac", "linux", "claude", "chatgpt", "antigravity", "beta"], has = labels.map((l) => l.name), where = { ...context.repo, issue_number: number };
+            const more = wanted.filter((name) => !has.includes(name));
+            if (more.length) await github.rest.issues.addLabels({ ...where, labels: more });
+            for (const name of has.filter((name) => ours.includes(name) && !wanted.includes(name))) await github.rest.issues.removeLabel({ ...where, name });

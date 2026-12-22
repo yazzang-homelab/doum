@@ -13,7 +13,7 @@ npm run check    # 진짜 브라우저로 넓은 화면과 휴대폰을 훑고 �
 
 `main`에 올리면 `.github/workflows/pages.yml`이 만들고, 확인하고, GitHub Pages에 올린다. 확인에서 걸리면 올라가지 않는다.
 
-- **신청 받기:** 저장소 변수 `WAITLIST_URL`에 신청 양식의 주소를 넣으면 단추가 생긴다. 비어 있으면 "곧 모십니다"라고 나온다.
+- **위시리스트:** [이슈 양식](https://github.com/yazzang-homelab/doum/issues/new?template=wishlist.yml)으로 받고 [`wishlist` 라벨](https://github.com/yazzang-homelab/doum/issues?q=label%3Awishlist)로 본다. 컴퓨터, 쓰는 인공지능, 베타 희망은 자동으로 라벨이 된다. 단추의 주소는 저장소 변수 `WAITLIST_URL`이고, 비우면 단추가 사라진다.
 - **목소리:** `lines.json`의 대본을 `tools/voice.py`로 합성했다(VoxCPM2, Apache-2.0). 사람의 목소리가 아니고, 페이지에도 그렇게 적었다.
 - **글꼴:** Paperlogy(SIL OFL 1.1)에서 쓰는 글자만 담았다. 글을 고쳤으면 `tools/fonts.py`를 다시 돌린다.
 - **3D:** three.js(MIT). WebGL이 없으면 글만 나온다. 동작 줄이기 설정을 따른다.
