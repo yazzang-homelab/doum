@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>도움 — 마우스는 그대로, 일은 뒤에서</title>
 <meta name="description" content="말이나 글로 부탁한 일을 다른 창에서 대신 하는 데스크톱 앱. 지금 쓰는 마우스와 키보드는 그대로 쓰세요.">
 <meta property="og:title" content="도움 — 마우스는 그대로, 일은 뒤에서">
@@ -18,7 +18,7 @@
 <a class="skip" href="#facts">소개 글로 건너뛰기</a>
 <header>
   <a class="name" href="#top"><img src="icon.svg" alt="" width="32" height="32">도움</a>
-  <button id="sound" type="button" aria-pressed="true">소리 켜짐</button>
+  <div class="tools"><div class="looks" role="group" aria-label="보여 줄 화면"><button type="button" data-look="mac">Mac</button><button type="button" data-look="windows">Windows</button></div><button id="sound" type="button" aria-pressed="true">소리 켜짐</button></div>
 </header>
 <canvas id="scene" aria-hidden="true"></canvas>
 
@@ -36,9 +36,9 @@
     <h2>말로 시키세요</h2>
     <p>앞에서 글을 쓰는 동안 도움은 뒤에 있는 창을 읽고, 적고, 누릅니다. 하나 시켜 보세요.</p>
     <div class="asks">
-      <button type="button" data-ask="chat">“대화방에 회의 세 시로 바뀌었다고 적어 줘”</button>
-      <button type="button" data-ask="mail">“메일에서 견적서 온 거 찾아 줘”</button>
-      <button type="button" data-ask="sum">“표에서 이번 달 합계 내 줘”</button>
+      <button type="button" data-ask="chat">“슬랙에 회의 세 시로 바뀌었다고 좀 적어 줘”</button>
+      <button type="button" data-ask="mail">“메일에서 견적서 온 거 좀 찾아 줄래?”</button>
+      <button type="button" data-ask="sum">“엑셀에서 이번 달 합계 좀 내 줘”</button>
     </div>
   </div>
 </section>
@@ -48,7 +48,7 @@
     <h2>보내기 전에는 묻습니다</h2>
     <p>보내기, 결제, 삭제처럼 되돌릴 수 없는 단추는 시킨 적이 없으면 누르기 직전에 확인합니다. 지금 답해 보세요.</p>
     <div class="question">
-      <p id="question">‘대화방’에서 “전송”을 누를까요?</p>
+      <p id="question">‘Slack’에서 “보내기”를 누를까요?</p>
       <div class="row"><button type="button" class="main" data-answer="yes">네, 보내기</button><button type="button" data-answer="no">아니요</button><button type="button" id="again" hidden>다시 해 보기</button></div>
     </div>
   </div>
@@ -91,7 +91,7 @@
 </section>
 </main>
 
-<footer>이 페이지의 목소리는 사람이 아니라 합성한 것입니다. 화면 속 대화와 숫자는 보여 드리려고 만든 예입니다.</footer>
+<footer>화면은 어떻게 쓰는지 보여 드리려고 그린 예이고, 목소리는 사람이 아니라 합성한 것입니다. Slack, Excel, Outlook, Mac, Windows 등은 각 회사의 상표이며 그 회사들은 이 앱과 관계가 없습니다. 음악 {{music}}. 사진 Joseph Barrientos, Denis Linine.</footer>
 <div id="caption" role="status" hidden><b></b><span></span></div>
 <script type="module" src="main.js"></script>
 </body>

@@ -1,5 +1,5 @@
 import { Voice } from "./voice.js";
-import { LETTER, ROWS, SHOPS, SPOTS } from "./screens.js";
+import { LETTER, look, ROWS, SHOPS, SPOTS } from "./screens.js";
 import { World } from "./world.js";
 
 const $ = (id) => document.getElementById(id), sections = [...document.querySelectorAll("main > section")];
@@ -7,7 +7,10 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches, voice = ne
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 let world = null;
-try { await Promise.all([document.fonts.load("800 32px Paperlogy", "도움"), document.fonts.load("500 32px Paperlogy", "도움")]).catch(() => {}); world = new World($("scene")); }
+look.mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+const picture = async (name) => { const image = new Image(); image.src = `pictures/${name}.webp`; await image.decode().catch(() => {}); return image.naturalWidth ? image : null; };
+try {
+  await Promise.all([document.fonts.load("800 32px Paperlogy", "도움"), document.fonts.load("500 32px Pretendard", "도움"), picture("headphones").then((it) => (look.headphones = it)), picture(look.mac ? "coast" : "meadow").then((it) => (look.wall[look.mac ? "coast" : "meadow"] = it))]).catch(() => {}); world = new World($("scene")); }
 catch { document.body.classList.add("flat"); }
 
 const STOP = { hero: 0, tell: 1, consent: 2, change: 3, together: 4, facts: 5, join: 6 };
@@ -37,12 +40,12 @@ async function ask(name, aloud = true) {
 
 const question = (words, over) => { $("question").textContent = words; document.querySelectorAll("[data-answer]").forEach((b) => (b.hidden = over)); $("again").hidden = !over; };
 async function wonder() {
-  const turn = begin(); question("‘대화방’에서 “전송”을 누를까요?", false); if (!world) return;
+  const turn = begin(); question("‘Slack’에서 “보내기”를 누를까요?", false); if (!world) return;
   chat.screen.show("chat", { typed: NEWS }); await quietly((async () => { await move(turn, main, chat, SPOTS.send, 600); chat.screen.set({ asks: true }); })());
 }
 async function answer(yes) {
   const turn = begin(), said = voice.say(yes ? "yes" : "no"); question(yes ? "네. 보냈습니다." : "네. 누르지 않았습니다. 쓴 글은 그대로 두었어요.", true); $("again").focus({ preventScroll: true });
-  if (world) await quietly((async () => { await go(turn, 500); if (yes) { await press(turn, main); chat.screen.set({ sent: true, asks: false }); } else { chat.screen.set({ asks: false }); await move(turn, main, chat, [700, 430]); } })()); await said;
+  if (world) await quietly((async () => { await go(turn, 500); if (yes) { await press(turn, main); chat.screen.set({ sent: true, asks: false }); } else { chat.screen.set({ asks: false }); await move(turn, main, chat, SPOTS.away); } })()); await said;
 }
 
 let row = 0;
@@ -57,15 +60,15 @@ async function halt() {
 
 const shops = () => [chat, mail, table, shop];
 const four = (on) => helpers.forEach((it) => (it.on = on ? 1 : 0));
-async function gather() { const turn = begin(); $("lowest").textContent = ""; if (!world) return; shops().forEach((w, n) => w.screen.show("shop", { n })); four(true); [main, ...helpers].forEach((it, n) => { it.window = shops()[n]; it.spot = [860, 640]; }); await quietly(go(turn, 10)); }
+async function gather() { const turn = begin(); $("lowest").textContent = ""; if (!world) return; shops().forEach((w, n) => w.screen.show("shop", { n })); four(true); [main, ...helpers].forEach((it, n) => { it.window = shops()[n]; it.spot = SPOTS.idle; }); await quietly(go(turn, 10)); }
 async function compare() {
   const turn = begin(), said = voice.say("four"), best = SHOPS.reduce((a, s, n) => (s[1] < SHOPS[a][1] ? n : a), 0); $("lowest").textContent = "";
-  if (world) await quietly((async () => { shops().forEach((w, n) => w.screen.show("shop", { n })); await go(turn, 700); await Promise.all([main, ...helpers].map(async (it, n) => { await go(turn, n * 90); await move(turn, it, shops()[n], [800, 520], 700); await press(turn, it); shops()[n].screen.set({ read: true }); })); await go(turn, 350); shops()[best].screen.set({ best: true }); })());
+  if (world) await quietly((async () => { shops().forEach((w, n) => w.screen.show("shop", { n })); await go(turn, 700); await Promise.all([main, ...helpers].map(async (it, n) => { await go(turn, n * 90); await move(turn, it, shops()[n], SPOTS.price, 700); await press(turn, it); shops()[n].screen.set({ read: true }); })); await go(turn, 350); shops()[best].screen.set({ best: true }); })());
   if (turn === work) $("lowest").textContent = `${SHOPS[best][0]}이 ${SHOPS[best][1].toLocaleString("ko-KR")}원으로 가장 쌉니다.`; await said;
 }
 function apart() { four(false); if (chat.screen.kind === "shop") { chat.screen.show("chat", { typed: "" }); mail.screen.show("mail", {}); table.screen.show("table", { filled: ROWS.length }); shop.screen.show("shop", { n: 3 }); } }
 
-async function roam() { const turn = begin(); if (!world) return; const ways = stop === STOP.hero ? [[chat, [560, 190]], [mail, [620, 330]], [table, [800, 640]], [shop, [430, 610]]] : [[mail, SPOTS.quote], [chat, SPOTS.field], [table, SPOTS.row(2)], [chat, [500, 280]]]; await quietly((async () => { for (let n = 0; ; n++) { await move(turn, main, ...ways[n % ways.length], n ? 1700 : 900); await press(turn, main); } })()); }
+async function roam() { const turn = begin(); if (!world) return; const ways = stop === STOP.hero ? [[chat, [500, 560]], [mail, [1220, 300]], [table, [1200, 760]], [shop, [420, 860]]] : [[mail, SPOTS.quote], [chat, SPOTS.field], [table, SPOTS.row(2)], [chat, SPOTS.away]]; await quietly((async () => { for (let n = 0; ; n++) { await move(turn, main, ...ways[n % ways.length], n ? 1700 : 900); await press(turn, main); } })()); }
 
 function enter(stop) {
   document.body.classList.toggle("on-blue", stop > 0 && stop < 6);
@@ -91,10 +94,10 @@ const button = $("tour");
 const slide = (to, ms, turn) => new Promise((ok) => { const from = scrollY, begun = performance.now(); if (still) { scrollTo(0, to); return ok(); } const step = (now) => { if (turn !== touring) return ok(); const t = Math.min(1, (now - begun) / ms); scrollTo(0, from + (to - from) * t * t * (3 - 2 * t)); t < 1 ? requestAnimationFrame(step) : ok(); }; requestAnimationFrame(step); });
 let tours = 0;
 async function tour() {
-  if (touring) return leave(); const turn = (touring = ++tours); button.textContent = "그만 듣기"; voice.set(voice.on); await voice.open();
+  if (touring) return leave(); const turn = (touring = ++tours); button.textContent = "그만 듣기"; await voice.open(); voice.begin();
   const also = { 1: () => ask("chat"), 2: () => answer(true), 3: () => halt(), 4: () => compare() };
   for (let i = 0; i < sections.length && turn === touring; i++) {
-    await slide(i ? middles[i] - innerHeight / 2 : 0, i ? 1700 : 400, turn); if (turn !== touring) return;
+    const tall = sections[i].offsetHeight > innerHeight * 1.15 && innerWidth <= 800; await slide(!i ? 0 : tall && i === STOP.facts ? sections[i].offsetTop : middles[i] - innerHeight / 2, i ? 1700 : 400, turn); if (turn !== touring) return;
     await voice.say(`tell-${i}`); if (turn !== touring) return;
     if (also[i]) { await wait(250); if (turn !== touring) return; await also[i](); await wait(900); }
   }
@@ -102,6 +105,8 @@ async function tour() {
 }
 function leave(taken = false) {
   touring = 0; button.textContent = "소리로 둘러보기"; voice.hush();
+  // On a phone the button that silences it has gone up with the page.
+  if (innerWidth <= 800) voice.rest();
   if (taken) { const [b, span] = $("caption").children; b.textContent = "도움"; span.textContent = "직접 움직이셨네요. 바로 비켰습니다."; $("caption").hidden = false; const turn = voice.turn; setTimeout(() => turn === voice.turn && ($("caption").hidden = true), 2600); }
 }
 for (const kind of ["wheel", "touchmove"]) addEventListener(kind, () => touring && leave(true), { passive: true });
@@ -112,6 +117,10 @@ document.querySelectorAll("[data-ask]").forEach((b) => (b.onclick = () => { if (
 document.querySelectorAll("[data-answer]").forEach((b) => (b.onclick = () => { if (touring) leave(); answer(b.dataset.answer === "yes"); }));
 $("again").onclick = wonder; $("stop").onclick = () => { if (touring) leave(); halt(); }; $("four").onclick = () => { if (touring) leave(); compare(); };
 $("sound").onclick = () => { voice.set(!voice.on); $("sound").textContent = voice.on ? "소리 켜짐" : "소리 꺼짐"; $("sound").setAttribute("aria-pressed", voice.on); };
+document.querySelectorAll("[data-look]").forEach((b, _, all) => {
+  const show = () => all.forEach((it) => it.setAttribute("aria-pressed", String((it.dataset.look === "mac") === look.mac))); show();
+  b.onclick = async () => { const mac = b.dataset.look === "mac", name = mac ? "coast" : "meadow"; look.wall[name] ??= await picture(name); if (world) world.dress(mac); else look.mac = mac; show(); };
+});
 addEventListener("pointermove", (e) => { if (world && e.pointerType === "mouse") world.look = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
 
 measure(); addEventListener("resize", measure); document.fonts.ready.then(measure);
@@ -122,6 +131,8 @@ function frame(now) {
   if (world) {
     // They go on writing in front, whatever happens behind.
     if (p < 1) letter.screen.set({ typed: still ? LETTER.length : Math.min(LETTER.length, 30 + Math.floor((begun * 9) % (LETTER.length + 60))), blink: still || Math.floor(begun * 2) % 2 === 0 });
+    // At the end of the page the icon goes up with the words below it.
+    world.lift = Math.max(0, scrollY - sections.at(-1).offsetTop);
     world.level = voice.level(); world.frame(p, dt, begun, still);
   }
   document.documentElement.dataset.stop = stop; requestAnimationFrame(frame);

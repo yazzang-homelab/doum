@@ -42,6 +42,7 @@ const use = async (p) => {
   await p.go(3); await p.sleep(3500); await press("#stop"); await p.until(`${says("stopped")}.includes("멈췄습니다")`); await p.shot("stopped");
   await p.go(4); await p.sleep(1500); await press("#four"); await p.until(`${says("lowest")}.includes("가게 둘")`); await p.sleep(600); await p.shot("lowest");
   await p.go(1); await p.sleep(1200); await press("[data-ask=sum]"); await p.sleep(5500); await p.shot("sum");
+  await p.eval("scrollTo(0, 0)"); await press("[data-look=mac]"); await p.until(`document.querySelector("[data-look=mac]").getAttribute("aria-pressed") === "true"`); await p.sleep(2500); await p.shot("mac"); await p.go(2); await p.sleep(2500); await p.shot("mac-chat"); await p.go(1); await p.sleep(900); await press("[data-ask=mail]"); await p.sleep(5200); await p.shot("mac-mail");
   // The tour goes on by itself, and ends when somebody scrolls.
   await p.eval("scrollTo(0, 0)"); await p.sleep(300); await press("#tour"); await p.until(`document.documentElement.dataset.stop === "1"`, 20000); await p.shot("tour"); await p.eval(`dispatchEvent(new WheelEvent("wheel"))`); await p.until(`${says("tour")} === "소리로 둘러보기"`); await p.until(`${says("caption")}.includes("비켰습니다")`);
 };

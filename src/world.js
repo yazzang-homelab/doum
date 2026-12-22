@@ -1,6 +1,6 @@
 // The room: the window one works in, the windows behind it, and the pointer that works there.
 import { AmbientLight, CanvasTexture, Color, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Shape, ShapeGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from "three";
-import { HIGH, Screen, WIDE } from "./screens.js";
+import { desk, HIGH, look, Screen, WIDE } from "./screens.js";
 
 const BLUE = "#0a5fb4", W = 4, H = (W * HIGH) / WIDE;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -19,7 +19,7 @@ const arrow = () => { const s = new Shape(); ARROW.forEach(([x, y], i) => (i ? s
 // (wide, high), then the windows as x, y, z, turn. The front one comes past the camera.
 //                                                       letter               chat                 mail                  table                 shop
 const STOPS = [
-  { to: [.35, 0, 0], side: [.02, .04], room: [6.3, 4.4], at: [[0, -.25, 0, -.1], [-1, 1.75, -3.6, .14], [3.5, 1.65, -4.4, -.2], [3.4, -1.75, -3.2, -.22], [-.9, -2.1, -4.6, .16]] },
+  { to: [0, 0, -1], side: [-.16, .06], room: [9.5, 6.4], at: [[.1, -.2, .7, 0], [-2.55, 1.05, -1.1, 0], [2.5, 1.15, -1.2, 0], [2.6, -1.15, -.7, 0], [-2.5, -1.2, -.8, 0]] },
   { to: [0, 0, -5], side: [0, .03], room: [4.5, 3.3], at: [[.4, -.3, 5.5, -.1], [0, 0, -5, .06], [3.3, 2.1, -7.6, -.25], [3.2, -2, -7, -.2], [.4, 3.5, -10, .1]] },
   { to: [0, 0, -5], side: [.14, -.06], room: [4.4, 3.2], at: [[.4, -.3, 7, -.1], [0, 0, -5, -.1], [3.9, 2.4, -8.4, -.3], [3.8, -2.1, -8, -.2], [.8, 3.8, -10, .1]] },
   { to: [0, 0, -5.2], side: [.2, .07], room: [4.5, 3.3], at: [[0, -.1, 7, -.1], [.6, 3.2, -8.4, .1], [4.3, 2.2, -8.8, -.3], [0, 0, -5.2, -.08], [3.6, -3, -9, -.2]] },
@@ -35,7 +35,7 @@ export class World {
     this.scene = new Scene(); this.camera = new PerspectiveCamera(38, 1, .05, 60);
     this.scene.add(new AmbientLight("#ffffff", 1.7)); const sun = new DirectionalLight("#ffffff", 2.4); sun.position.set(-3, 5, 7); this.scene.add(sun);
     this.dark = shade();
-    this.windows = ["letter", "chat", "mail", "table", "shop"].map((kind) => this.window(kind, kind === "shop" ? { n: 3 } : {}));
+    this.desk = this.makeDesk(); this.windows = ["letter", "chat", "mail", "table", "shop"].map((kind) => this.window(kind, kind === "shop" ? { n: 3 } : {}));
     this.pointers = [0, 1, 2, 3].map(() => this.pointer());
     // The person's own, on the window in front. It goes where theirs goes.
     this.own = this.pointer("#15191e"); this.windows[0].group.add(this.own.group); this.own.group.scale.setScalar(.42); this.own.rings.forEach((ring) => (ring.visible = false));
@@ -56,13 +56,27 @@ export class World {
     return { group, screen, texture, fade(value) { group.visible = value > .01; parts.forEach((mesh) => { mesh.material.opacity = value * (mesh === under ? .34 : 1); mesh.material.depthWrite = mesh !== under && value > .98; }); } };
   }
 
+  /** The screen all of it is on, until one goes in. */
+  makeDesk() {
+    const group = new Group(), w = 9.8, h = w / 1.6, canvas = document.createElement("canvas"); canvas.width = 1920; canvas.height = 1200; desk(canvas);
+    const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace; texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); texture.minFilter = LinearMipmapLinearFilter;
+    const face = new ShapeGeometry(rounded(w, h, .14), 12), uv = face.attributes.uv, at = face.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / w + .5, at.getY(i) / h + .5);
+    const front = new Mesh(face, new MeshBasicMaterial({ map: texture, transparent: true })), rim = new Mesh(new ExtrudeGeometry(rounded(w + .24, h + .24, .24), { depth: .16, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 3, curveSegments: 12 }), new MeshStandardMaterial({ color: "#1b1f24", roughness: .45, transparent: true })); rim.position.z = -.2;
+    const under = new Mesh(new PlaneGeometry(w * 1.5, h * 1.55), new MeshBasicMaterial({ map: this.dark, color: "#04264a", transparent: true, opacity: .3, depthWrite: false })); under.position.set(.1, -.5, -.7);
+    group.position.z = -1.9; group.add(under, rim, front); this.scene.add(group);
+    return { group, draw() { desk(canvas); texture.needsUpdate = true; }, fade(value) { group.visible = value > .01; front.material.opacity = rim.material.opacity = value; under.material.opacity = value * .3; } };
+  }
+
+  /** Shows it as a Mac or as Windows. */
+  dress(mac) { look.mac = mac; this.desk.draw(); this.windows.forEach(({ screen }) => screen.draw()); }
+
   pointer(color = BLUE) {
     const group = new Group(), body = new Mesh(new ExtrudeGeometry(arrow(), { depth: .09, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 3 }), [new MeshBasicMaterial({ color }), new MeshStandardMaterial({ color, roughness: .5 })]);
     const edge = new Mesh(new ExtrudeGeometry(arrow(), { depth: .05, bevelEnabled: true, bevelSize: .055, bevelThickness: .01, bevelSegments: 3 }), new MeshBasicMaterial({ color: "#ffffff" })); edge.position.z = -.045;
     const under = new Mesh(new PlaneGeometry(.95, .95), new MeshBasicMaterial({ map: this.dark, color: "#04264a", transparent: true, opacity: .4, depthWrite: false })); under.position.set(.27, -.38, -.13);
     const rings = [0, 1, 2].map(() => { const ring = new Mesh(new RingGeometry(.94, 1, 64), new MeshBasicMaterial({ color: "#ffd84d", transparent: true, side: DoubleSide, depthWrite: false })); ring.position.z = -.08; group.add(ring); return ring; });
     group.add(under, edge, body); this.scene.add(group);
-    return { group, body, edge, under, rings, on: 1, spot: [600, 400], follow: 1, press: 0, pulse: 1, place: new Vector3(0, 0, -5), goal: new Vector3() };
+    return { group, body, edge, under, rings, on: 1, spot: [600, 400], follow: 1, press: 0, pulse: 1, place: new Vector3(-2, 1, -.6), goal: new Vector3() };
   }
 
   makeTile() {
@@ -84,10 +98,10 @@ export class World {
     this.p = p; const i = Math.min(Math.floor(p), STOPS.length - 2), t = ease(Math.min(1, Math.max(0, p - i))), a = STOPS[i], b = STOPS[i + 1], end = Math.max(0, p - (STOPS.length - 2)), sway = still ? 0 : 1;
     this.lean[0] += (this.look[0] - this.lean[0]) * Math.min(1, dt * 4); this.lean[1] += (this.look[1] - this.lean[1]) * Math.min(1, dt * 4);
     // The words have the left, or on a narrow screen the lower half. The rest is for this.
-    const [wide, high] = this.narrow ? [.94, .46] : [.55, .8], shape = this.w / this.h, far = ({ room }) => Math.max(room[0] / (wide * SEEN * shape), room[1] / (high * SEEN));
+    const [wide, high] = this.narrow ? [.94, .46] : [.55, .8], shape = this.w / this.h, far = ({ room }) => Math.max(room[0] / (wide * SEEN * shape), room[1] / (high * SEEN)) * (this.narrow && room === STOPS.at(-1).room ? 1.25 : 1);
     const d = mix(far(a), far(b), t), [tx, ty, tz] = a.to.map((v, k) => mix(v, b.to[k], t)), [sx, sy] = a.side.map((v, k) => mix(v, b.side[k], t));
     this.camera.position.set(tx + sx * d + this.lean[0] * .3 * sway, ty + sy * d - this.lean[1] * .2 * sway, tz + d); this.camera.lookAt(tx, ty, tz);
-    if (this.narrow) this.camera.setViewOffset(this.w, this.h, 0, this.h * .2, this.w, this.h); else this.camera.setViewOffset(this.w, this.h, -this.w * .2, 0, this.w, this.h);
+    if (this.narrow) this.camera.setViewOffset(this.w, this.h, 0, this.h * mix(.2, .165, Math.max(0, 1 - p)) + (this.lift ?? 0), this.w, this.h); else this.camera.setViewOffset(this.w, this.h, -this.w * mix(.2, .24, Math.max(0, 1 - p)), 0, this.w, this.h);
     this.camera.updateProjectionMatrix();
 
     // The window that was asked for changes places with the one in the middle.
@@ -95,18 +109,20 @@ export class World {
     this.windows.forEach((window, n) => { window.came = mix(window.came ?? 0, n > 1 && this.focus === n ? 1 : 0, Math.min(1, dt * (still ? 60 : 4.5))); const came = window.came * near; if (n > 1 && came > .001) { const own = poses[n]; poses[n] = own.map((v, k) => mix(v, middle[k], came) + (k === 2 ? Math.sin(came * Math.PI) * 1.2 : 0)); poses[1] = poses[1].map((v, k) => mix(v, own[k], came)); } });
     this.windows.forEach((window, n) => {
       const pose = poses[n], g = window.group;
-      g.position.set(pose[0], pose[1] + Math.sin(time * .5 + n * 1.7) * .035 * sway, pose[2]); g.rotation.set(0, pose[3], 0);
-      // The front one is passed through.
+      g.position.set(pose[0], pose[1] + Math.sin(time * .5 + n * 1.7) * .03 * sway * Math.min(1, p), pose[2]); g.rotation.set(0, pose[3], 0);
+      // The front one is passed through, and the screen with it.
       const quiet = this.narrow ? Math.max(0, 1 - Math.abs(p - 5)) : 0;
       window.fade(n === 0 ? Math.min(1, Math.max(0, 1.9 - p * 2.6)) : (1 - Math.min(1, end * 1.6)) * (1 - Math.min(1, quiet * 1.6))); g.updateMatrixWorld();
       if (window.screen.fresh && g.visible) { window.texture.needsUpdate = true; window.screen.fresh = false; }
     });
 
+    this.desk.fade(Math.min(1, Math.max(0, 1.5 - p * 2.6))); this.desk.group.position.y = 0;
+
     const settle = ease(Math.min(1, Math.max(0, end * 1.5 - .5))), big = 2.1;
     this.tile.visible = settle > .001; this.tile.scale.setScalar(Math.max(.001, big * settle)); this.tile.rotation.set(-this.lean[1] * .12 * sway, this.lean[0] * .3 * sway, (1 - settle) * -.5); this.tile.updateMatrixWorld();
-    if (this.windows[0].group.visible) { this.own.group.position.set(.9 + this.lean[0] * .75, -.35 - this.lean[1] * .55, .12); const seen = p < .6; this.own.group.visible = seen; }
+    if (this.windows[0].group.visible) { this.own.group.position.set(.95 + this.lean[0] * .75, -.5 - this.lean[1] * .5, .12); const seen = p < .6; this.own.group.visible = seen; }
     this.pointers.forEach((it, n) => {
-      const main = n === 0, grown = mix(mix(1.15, .8, Math.min(1, p)) * (this.narrow ? 1.25 : 1), big, ease(Math.min(1, end * 1.3))), g = it.group; it.shown = mix(it.shown ?? 0, main ? 1 : it.on, Math.min(1, dt * 6)); if (!main && end > 0) it.shown *= Math.max(0, 1 - end * 3);
+      const main = n === 0, grown = mix(mix(1.25, .8, Math.min(1, p)) * (this.narrow ? 1.25 : 1), big, ease(Math.min(1, end * 1.3))), g = it.group; it.shown = mix(it.shown ?? 0, main ? 1 : it.on, Math.min(1, dt * 6)); if (!main && end > 0) it.shown *= Math.max(0, 1 - end * 3);
       g.visible = it.shown > .02; if (!g.visible) { it.place.copy(this.pointers[0].place); return; }
       if (it.window) this.spot(it.window, it.spot, it.goal); it.goal.z -= it.press * .12;
       it.place.lerp(it.goal, 1 - Math.exp(-dt * (still ? 60 : 7)));
